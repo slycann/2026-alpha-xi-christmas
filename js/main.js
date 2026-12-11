@@ -182,78 +182,120 @@
      RSVP → GOOGLE SHEET
      ========================================================== */
 
+  // Both RSVP forms (top of page and bottom) share this handler.
   function initRsvp() {
-    const form = document.getElementById('rsvp-form');
-    const input = document.getElementById('rsvp-name');
-    const btn = document.getElementById('rsvp-btn');
-    const status = document.getElementById('rsvp-status');
+    const forms = Array.from(document.querySelectorAll('form.js-rsvp'), (form) => {
+      const btn = form.querySelector('button[type="submit"]');
+      const status = document.getElementById(form.dataset.status);
+      return {
+        form,
+        btn,
+        label: btn.textContent,
+        input: form.querySelector('input[name="name"]'),
+        status,
+        baseClass: status.className,
+      };
+    });
+
+    function setStatus(f, kind, text) {
+      f.status.className = kind ? `${f.baseClass} ${kind}` : f.baseClass;
+      f.status.textContent = text;
+    }
+
+    function reset() {
+      forms.forEach((f) => {
+        f.form.hidden = false;
+        f.input.value = '';
+        setStatus(f, '', '');
+      });
+    }
 
     function showDone(name) {
-      form.hidden = true;
-      status.className = 'rsvp-status ok';
-      status.textContent = `You're on the list, ${name.split(/\s+/)[0]}. See you on the 26th!`;
-      const again = document.createElement('button');
-      again.type = 'button';
-      again.className = 'rsvp-again';
-      again.textContent = 'RSVP for another brother';
-      again.addEventListener('click', () => {
-        form.hidden = false;
-        status.className = 'rsvp-status';
-        status.textContent = '';
-        input.value = '';
-        input.focus();
+      const first = name.split(/\s+/)[0];
+      forms.forEach((f) => {
+        f.form.hidden = true;
+        setStatus(f, 'ok', `You're on the list, ${first}. See you on the 26th!`);
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'rsvp-again';
+        again.textContent = 'RSVP for another brother';
+        again.addEventListener('click', () => { reset(); f.input.focus(); });
+        f.status.append(document.createElement('br'), again);
       });
-      status.appendChild(document.createElement('br'));
-      status.appendChild(again);
     }
 
     const previous = store.get(RSVP_KEY);
     if (previous) showDone(previous);
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = input.value.replace(/\s+/g, ' ').trim();
+    forms.forEach((f) => {
+      f.form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = f.input.value.replace(/\s+/g, ' ').trim();
 
-      if (name.length < 2) {
-        status.className = 'rsvp-status err';
-        status.textContent = 'Please type your name first.';
-        input.focus();
-        return;
-      }
+        if (name.length < 2) {
+          setStatus(f, 'err', 'Please type your name first.');
+          f.input.focus();
+          return;
+        }
 
-      if (!RSVP_ENDPOINT) {
-        status.className = 'rsvp-status err';
-        status.textContent = "RSVPs aren't connected yet. Let the host know!";
-        return;
-      }
+        if (!RSVP_ENDPOINT) {
+          setStatus(f, 'err', "RSVPs aren't connected yet. Let the host know!");
+          return;
+        }
 
-      btn.disabled = true;
-      btn.textContent = 'Sending…';
-      status.className = 'rsvp-status';
-      status.textContent = '';
+        f.btn.disabled = true;
+        f.btn.textContent = 'Sending…';
+        setStatus(f, '', '');
 
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
 
-      try {
-        // Google Apps Script doesn't send CORS headers, so this is a "fire and forget" POST.
-        await fetch(RSVP_ENDPOINT, {
-          method: 'POST',
-          mode: 'no-cors',
-          body: new URLSearchParams({ name }),
-          signal: controller.signal,
-        });
-        store.set(RSVP_KEY, name);
-        showDone(name);
-      } catch (err) {
-        status.className = 'rsvp-status err';
-        status.textContent = "Couldn't send that. Check your connection and try again.";
-      } finally {
-        clearTimeout(timeout);
-        btn.disabled = false;
-        btn.textContent = 'Count Me In';
-      }
+        try {
+          // Google Apps Script doesn't send CORS headers, so this is a "fire and forget" POST.
+          await fetch(RSVP_ENDPOINT, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: new URLSearchParams({ name }),
+            signal: controller.signal,
+          });
+          store.set(RSVP_KEY, name);
+          showDone(name);
+        } catch (err) {
+          setStatus(f, 'err', "Couldn't send that. Check your connection and try again.");
+        } finally {
+          clearTimeout(timeout);
+          f.btn.disabled = false;
+          f.btn.textContent = f.label;
+        }
+      });
     });
+  }
+
+  /* ==========================================================
+     PAGE LAST UPDATED
+     Shows the time of the latest commit to the GitHub repo, so it stays
+     current on every push. If GitHub can't be reached, the time already in
+     the page stays.
+     ========================================================== */
+
+  async function initLastUpdated() {
+    const el = document.getElementById('last-updated');
+    if (!el) return;
+    try {
+      const res = await fetch('https://api.github.com/repos/slycann/alpha-xi-christmas/commits?per_page=1', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) return;
+      const [latest] = await res.json();
+      const when = new Date(latest.commit.committer.date);
+      if (Number.isNaN(when.getTime())) return;
+      el.dateTime = when.toISOString();
+      el.textContent = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Los_Angeles',
+        month: 'short', day: 'numeric', year: 'numeric',
+        hour: 'numeric', minute: '2-digit',
+      }).format(when) + ' PT';
+    } catch (err) { /* keep the time already in the page */ }
   }
 
   /* ==========================================================
@@ -325,6 +367,7 @@
     buildLights();
     initCountdown();
     initRsvp();
+    initLastUpdated();
     let resizeTimer;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
