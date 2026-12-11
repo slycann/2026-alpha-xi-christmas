@@ -46,6 +46,20 @@ the Sheet. Apps Script authorization often fails when several Google accounts ar
 If you later edit the script, use **Deploy → Manage deployments → Edit → Version: New version**
 so the URL stays the same.
 
+## Site traffic
+
+The live site sends three events to the same Apps Script as RSVPs: **Page view** (every time
+the page opens), **Unlocked** (correct passcode entered) and **Wrong passcode**. Each lands as a
+row in the Sheet's **Visits** tab with a timestamp, a random device ID and Phone/Computer.
+The **Traffic** tab totals them: page views, devices that opened the page, devices that
+unlocked it, wrong attempts, phone vs. computer, RSVPs, and a by-day table.
+
+- Counts are per device, not per person: one brother on a phone and a laptop counts twice.
+- The device ID is random and isn't connected to names or RSVPs.
+- Only the live site (`slycann.github.io`) is logged; local previews aren't.
+- To leave your own devices out, open the site once on each with `?notrack` on the end:
+  `https://slycann.github.io/2026-alpha-xi-christmas/?notrack`. Use `?track` to undo it.
+
 ## Change the passcode
 
 The page stores a SHA-256 hash of the passcode, not the passcode itself. To change it:

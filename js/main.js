@@ -25,7 +25,49 @@
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    remove(k) { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } },
   };
+
+  /* ==========================================================
+     TRAFFIC LOGGING
+     Page views, passcode unlocks, and wrong passcodes go to the same Apps Script
+     as RSVPs and land in the Sheet's "Visits" tab. The visitor ID is a random code
+     saved on the device, used only to count unique devices; it isn't tied to any
+     name or RSVP. Only visits to the live site are logged.
+     Open the site once with ?notrack on your own devices to leave them out
+     (?track turns logging back on for that device).
+     ========================================================== */
+
+  const TRACK_HOST = 'slycann.github.io';
+  const VISITOR_KEY = 'axi22-visitor';
+  const NOTRACK_KEY = 'axi22-notrack';
+
+  const query = new URLSearchParams(window.location.search);
+  if (query.has('notrack')) store.set(NOTRACK_KEY, '1');
+  if (query.has('track')) store.remove(NOTRACK_KEY);
+
+  function visitorId() {
+    let id = store.get(VISITOR_KEY);
+    if (!id) {
+      id = 'v' + Math.random().toString(36).slice(2, 10);
+      store.set(VISITOR_KEY, id);
+    }
+    return id;
+  }
+
+  function track(event) {
+    if (!RSVP_ENDPOINT || window.location.hostname !== TRACK_HOST) return;
+    if (store.get(NOTRACK_KEY) === '1') return;
+    const device = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) ? 'Phone' : 'Computer';
+    try {
+      fetch(RSVP_ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        keepalive: true,
+        body: new URLSearchParams({ type: 'visit', event, visitor: visitorId(), device }),
+      }).catch(() => {});
+    } catch (e) { /* never let logging break the page */ }
+  }
 
   /* ==========================================================
      PASSCODE GATE
@@ -61,6 +103,7 @@
       try { ok = (await sha256(value)) === PASS_HASH; } catch (err) { ok = false; }
 
       if (ok) {
+        track('Unlocked');
         store.set(UNLOCK_KEY, '1');
         error.textContent = '';
         gate.classList.add('opening');
@@ -69,6 +112,7 @@
         initSite();
         setTimeout(() => gate.remove(), 750);
       } else {
+        track('Wrong passcode');
         error.textContent = 'Not quite, Brother. Try again.';
         input.value = '';
         card.classList.remove('shake');
@@ -375,6 +419,7 @@
     });
   }
 
+  track('Page view');
   initSnow();
   initGate();
 })();
