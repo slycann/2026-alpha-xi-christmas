@@ -282,7 +282,7 @@
     const el = document.getElementById('last-updated');
     if (!el) return;
     try {
-      const res = await fetch('https://api.github.com/repos/slycann/alpha-xi-christmas/commits?per_page=1', {
+      const res = await fetch('https://api.github.com/repos/slycann/2026-alpha-xi-christmas/commits?per_page=1', {
         headers: { Accept: 'application/vnd.github+json' },
       });
       if (!res.ok) return;
