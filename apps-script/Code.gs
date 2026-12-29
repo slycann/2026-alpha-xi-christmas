@@ -6,12 +6,10 @@
  * The @OnlyCurrentDoc line above limits this script to the one Sheet it lives in,
  * instead of asking for access to all of your spreadsheets. Google treats that smaller
  * permission as non-sensitive, so it's far less likely to block the authorization.
- * The only other permission is "Connect to an external service", used to send the
- * ntfy notifications.
  *
  * Paste this into the Google Sheet's Apps Script editor (Extensions → Apps Script),
  * run setup once to authorize, then Deploy → New deployment → Web app.
- * After changing it later: run setup again if it needs a new permission, then Deploy → Manage deployments → Edit (pencil) →
+ * After changing it later: Deploy → Manage deployments → Edit (pencil) →
  * Version: New version → Deploy. The web app URL stays the same.
  * Full steps are in README.md.
  */
@@ -45,87 +43,26 @@ const MAX_NAME = 60;
 const MAX_MEMORY = 600;
 const MAX_PER_10_MIN = 30; // stops a flood of junk posts or edits
 
-// New memories are pushed to your phone through ntfy (https://ntfy.sh). Anyone who knows the
-// topic name can read the notifications, so it's never written in this file: setup makes up a
-// random one and keeps it in Project Settings → Script Properties, where you can also change it.
-//   NTFY_TOPIC  the topic to send to (delete it to stop the notifications)
-//   NTFY_TOKEN  optional access token from an ntfy account, if ntfy.sh ever limits the script
-const NTFY_SERVER = 'https://ntfy.sh/';
-const SITE_URL = 'https://slycann.github.io/2026-alpha-xi-christmas/';
-
-// Run this from the editor (pick "setup" in the toolbar, click Run) to authorize the script and
-// send a test notification. Running it again is safe and keeps the same topic.
+// Run this once from the editor (pick "setup" in the toolbar, click Run) to authorize the script.
 function setup() {
-  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); // asks for any permission not granted yet
-
   getSheet_(RSVP_SHEET, RSVP_HEADERS);
   getSheet_(VISITS_SHEET, VISITS_HEADERS);
   getSheet_(MEMORIES_SHEET, MEMORIES_HEADERS);
   getSheet_(EDITS_SHEET, EDITS_HEADERS);
-
-  const props = PropertiesService.getScriptProperties();
-  let topic = props.getProperty('NTFY_TOPIC');
-  if (!topic) {
-    topic = 'axi-party-' + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
-    props.setProperty('NTFY_TOPIC', topic);
-  }
-  const sent = notify_('Party alerts are on', "You'll get one of these when someone adds a memory.");
-  console.log('In the ntfy app, subscribe to this topic: ' + topic);
-  console.log(sent ? 'A test notification was sent.' : "The test notification didn't go through. The reason is above.");
 }
-
-let newMemory = null; // set when this request adds a memory
 
 function doPost(e) {
   const p = (e && e.parameter) || {};
   const lock = LockService.getScriptLock();
-  let result;
   lock.waitLock(10000);
   try {
-    if (p.type === 'visit') result = logVisit_(p);
-    else if (p.type === 'memory') result = logMemory_(p);
-    else if (p.type === 'edit') result = editMemory_(p);
-    else result = logRsvp_(p);
-    SpreadsheetApp.flush(); // finish saving before the next request gets its turn
+    if (p.type === 'visit') return logVisit_(p);
+    if (p.type === 'memory') return logMemory_(p);
+    if (p.type === 'edit') return editMemory_(p);
+    return logRsvp_(p);
   } finally {
     lock.releaseLock();
   }
-  // Sent after the lock is released, so a slow notification never holds up anyone else
-  if (newMemory) notify_('New memory from ' + newMemory.name, newMemory.memory);
-  return result;
-}
-
-// Sends a notification and returns whether it went through. It never throws: a memory that's
-// saved stays saved even if ntfy is down. Problems show up under Executions in the script editor.
-function notify_(title, message) {
-  let problem = '';
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const topic = props.getProperty('NTFY_TOPIC');
-    const token = props.getProperty('NTFY_TOKEN');
-    if (!topic) return false;
-    const request = {
-      method: 'post',
-      contentType: 'application/json',
-      headers: token ? { Authorization: 'Bearer ' + token } : {},
-      payload: JSON.stringify({
-        topic: topic, title: title, message: message, tags: ['christmas_tree'], click: SITE_URL + '#memories',
-      }),
-      muteHttpExceptions: true,
-    };
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      if (attempt > 1) Utilities.sleep(1000);
-      const response = UrlFetchApp.fetch(NTFY_SERVER, request);
-      const code = response.getResponseCode();
-      if (code === 200) return true;
-      problem = code + ' ' + response.getContentText().slice(0, 200);
-      if (code !== 429 && code < 500) break; // trying again won't help
-    }
-  } catch (err) {
-    problem = String(err);
-  }
-  console.error('ntfy notification not sent: ' + problem);
-  return false;
 }
 
 function logRsvp_(p) {
@@ -179,7 +116,6 @@ function logMemory_(p) {
   ];
   sheet.appendRow(row.map(cell_));
   sheet.getRange(sheet.getLastRow(), COL.SHOW + 1).insertCheckboxes().setValue(true);
-  newMemory = { name: name, memory: memory };
   return reply_({ ok: true, memory: forPage_(row) });
 }
 
