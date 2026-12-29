@@ -360,7 +360,37 @@ html:not(.is-unlocked) .site { display: none; }
   text-transform: uppercase;
 }
 
-.highlight { margin-block: 38px 0; max-width: 1000px; }
+/* ---------- Add a memory: one row ---------- */
+.share { max-width: 1000px; margin-top: 28px; scroll-margin-top: 24px; }
+.memory-form { position: relative; display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.memory-form[hidden], .count[hidden], .fine[hidden] { display: none; }
+.memory-form > input, .memory-form > textarea {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 26px;
+  color: var(--cream);
+  background: #14120e;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 2px;
+}
+.memory-form > textarea { height: 52px; resize: none; overflow: hidden; } /* the script grows it as people type */
+.memory-form ::placeholder { color: rgba(244, 234, 210, .62); opacity: 1; }
+.memory-form textarea:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
+.memory-form .btn { min-height: 52px; padding: 10px 22px; letter-spacing: .12em; white-space: nowrap; }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.count { margin: 8px 0 0; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fine { margin: 10px 0 0; font-size: .82rem; line-height: 1.5; color: var(--muted); }
+.memory-status { margin: 12px 0 0; }
+.memory-status:empty { display: none; }
+.memory-status.ok { color: var(--gold-soft); font-family: var(--f-display); font-size: 1.25rem; }
+.memory-status.err { color: #f08a8a; }
+
+.highlight { margin-block: 30px 0; max-width: 1000px; }
 .highlight-photo {
   display: block;
   width: 100%;
@@ -378,38 +408,7 @@ html:not(.is-unlocked) .site { display: none; }
 /* ==========================================================
    MEMORY WALL
    ========================================================== */
-.memories { padding: 90px 0 100px; scroll-margin-top: 0; }
-.memory-form {
-  position: relative;
-  max-width: 640px;
-  margin: 40px auto 0;
-  padding: 32px clamp(20px, 5vw, 40px) 28px;
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-}
-.memory-form[hidden] { display: none; }
-.field { margin-bottom: 18px; }
-.field label { display: block; margin-bottom: 6px; font-weight: 600; }
-.field input, .field textarea {
-  width: 100%;
-  font: inherit;
-  font-size: 1.05rem;
-  padding: 12px 14px;
-  color: var(--cream);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(212, 175, 55, 0.55);
-  border-radius: 2px;
-}
-.field textarea { resize: vertical; min-height: 120px; display: block; }
-.field textarea:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
-.count { margin: 6px 0 0; font-size: .85rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.memory-form .btn { width: 100%; }
-.fine { margin: 16px 0 0; font-size: .85rem; line-height: 1.55; color: var(--muted); }
-.memory-status { max-width: 640px; min-height: 1.6em; margin: 16px auto 0; text-align: center; }
-.memory-status.ok { color: var(--gold-soft); font-family: var(--f-display); font-size: 1.3rem; }
-.memory-status.err { color: #f08a8a; }
-
+.memories { padding: 80px 0 90px; }
 .wall-note { margin: 26px auto 0; text-align: center; color: var(--muted); }
 .wall-note:empty { display: none; }
 .wall-note button { background: none; border: 0; padding: 6px; font: inherit; color: var(--gold-soft); text-decoration: underline; cursor: pointer; }
@@ -569,11 +568,15 @@ html:not(.is-unlocked) .site { display: none; }
   .hero-ornaments .ornament { scale: .8; transform-origin: 50% 0; }
   .hero-ornaments .h1 { left: 14%; }
   .hero-ornaments .h3 { right: 14%; }
-  .highlight { width: 100%; margin-top: 30px; }
+  /* name and memory stay side by side; the button drops underneath */
+  .memory-form { grid-template-columns: 36% minmax(0, 1fr); gap: 8px; }
+  .memory-form > input, .memory-form > textarea { padding-inline: 11px; font-size: 1rem; }
+  .memory-form .btn { grid-column: 1 / -1; }
+  .highlight { width: 100%; margin-top: 26px; }
   .highlight-photo { padding: 6px 0; border-inline: 0; }
   .hero-actions .btn { width: 100%; }
   .hero-sub { font-size: min(.86rem, 3.6vw); letter-spacing: .08em; }
-  .memories { padding: 70px 0 80px; }
+  .memories { padding: 60px 0 70px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

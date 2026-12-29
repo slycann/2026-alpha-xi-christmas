@@ -22,7 +22,12 @@ The passcode is shared with guests directly; it isn't written anywhere in this r
 | `images/` | Party photos, resized for the web |
 | `apps-script/Code.gs` | The Google Apps Script that reads and writes the party's Google Sheet |
 
+After changing `css/style.css` or `js/main.js`, change the `?v=` on their links in `index.html`
+(and the style link in `next-party/index.html`) so returning visitors get the new version right away.
+
 ## The memory wall
+
+The form sits above the group photo; the memories show below it.
 
 Memories are saved in the Sheet's **Memories** tab. The page only ever receives the name and
 the memory; everything else stays in the Sheet:
