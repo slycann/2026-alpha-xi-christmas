@@ -35,20 +35,27 @@ the file (landscape, or portrait for the ones marked `tall` in `index.html`) and
 
 The form and the wall sit above the group photo, so each new memory pushes the photo down.
 
-Memories are saved in the Sheet's **Memories** tab. The page only ever receives the name and
-the memory; everything else stays in the Sheet:
+Memories are saved in the Sheet's **Memories** tab, and the page shows them newest first. The
+page receives the name, the memory, when it was posted, its ID, and who last edited it and when.
+Everything else stays in the Sheet:
 
-- when it was posted, the party year, a word count, and an ID
+- the party year and a word count
 - whether the name matches someone on the RSVPs tab, and the name that device RSVP'd with
 - device type, browser, operating system, screen size, time zone, and language
 - the site they came from, if any
 
+**Anyone can edit a memory** with its Edit button. They have to give a name, which shows on the
+memory as "edited by". Names aren't checked, so treat them as a courtesy. The **Edits** tab keeps
+the text before and after every edit; to undo one, copy its **Before** text back into the
+Memories tab. If two people edit the same memory at once, the second is shown the first one's version.
+
 **To take a memory off the page,** untick its **Show on page** box. Tick it to bring it back.
 **Host notes** is a free column for you. Fixing a typo in the Sheet fixes it on the page too.
 
-The form allows 600 characters, ignores repeat taps, and stops accepting posts for a while after
-about 30 in 10 minutes. If the script that's deployed is older than the memory wall, the page
-says "The wall opens soon" and keeps the form closed.
+Enter sends a memory; Shift+Enter starts a new line. The form allows 600 characters, ignores
+repeat taps, and stops accepting posts and edits for a while after about 30 in 10 minutes.
+If the script that's deployed is older than the memory wall, the page says "The wall opens soon"
+and keeps the form closed. If it's older than editing, times and Edit buttons don't show.
 
 For a new party year, change `PARTY_YEAR` in `Code.gs` and redeploy. The wall starts fresh and
 the old memories stay in the Sheet.

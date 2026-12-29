@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=GFS+Didot&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261229d">
+  <link rel="stylesheet" href="css/style.css?v=20261229e">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -104,7 +104,7 @@
       <div id="share" class="share container">
         <form id="memory-form" class="memory-form" aria-label="Add a memory" autocomplete="on" novalidate>
           <input id="memory-name" name="name" type="text" maxlength="60" placeholder="Name" aria-label="Name" autocomplete="name" required>
-          <textarea id="memory-text" name="memory" rows="1" maxlength="600" placeholder="Memory from the party" aria-label="Memory from the party" aria-describedby="memory-count" required></textarea>
+          <textarea id="memory-text" name="memory" rows="1" maxlength="600" placeholder="Memory from the party" aria-label="Memory from the party" aria-describedby="memory-count" enterkeyhint="send" required></textarea>
           <button type="submit" class="btn btn-gold">Add to the Wall</button>
           <!-- Hidden from people; only bots fill it in -->
           <div class="trap" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
@@ -216,6 +216,6 @@
     <img id="lightbox-img" src="" alt="">
   </dialog>
 
-  <script src="js/main.js?v=20261229d"></script>
+  <script src="js/main.js?v=20261229e"></script>
 </body>
 </html>

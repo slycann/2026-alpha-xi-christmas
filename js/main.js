@@ -199,9 +199,12 @@
 
   /* ==========================================================
      MEMORY WALL ↔ GOOGLE SHEET
-     Reading:  GET  SCRIPT_URL?action=memories  → { ok, memories: [{ name, memory }] }
+     Reading:  GET  SCRIPT_URL?action=memories
+               → { ok, memories: [{ id, name, memory, at, editedBy, editedAt }] }
      Posting:  POST type=memory with the name, the memory, and device details that
                are saved in the Sheet but never sent back to the page.
+     Editing:  POST type=edit with the memory's id, the new text, the text it replaces,
+               and the editor's name. The Sheet's Edits tab keeps every version.
      ========================================================== */
 
   // Broad labels only ("Safari", "iPhone"), not the full browser fingerprint.
@@ -258,24 +261,134 @@
       status.textContent = text;
     }
 
-    // textContent only: whatever someone types is shown as plain text, never run as HTML
-    function card({ name, memory }, isNew) {
-      const li = document.createElement('li');
-      li.className = isNew ? 'memory is-new' : 'memory';
-      const text = document.createElement('p');
-      text.textContent = memory;
-      const by = document.createElement('p');
-      by.className = 'memory-by';
-      by.textContent = name;
-      li.append(text, by);
+    function make(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text) el.textContent = text; // textContent only: typed text is never run as HTML
+      return el;
+    }
+
+    // "Dec 29, 1:07 PM", in the visitor's own time zone; the year appears once it's not this year
+    function timeText(iso) {
+      const when = new Date(iso);
+      const options = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+      if (when.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
+      return new Intl.DateTimeFormat('en-US', options).format(when);
+    }
+
+    function card(m, isNew) {
+      const li = make('li', isNew ? 'memory is-new' : 'memory');
+      const meta = make('p', 'memory-meta');
+      meta.append(make('span', 'memory-by', m.name));
+      if (m.at) {
+        const time = make('time', '', timeText(m.at));
+        time.dateTime = m.at;
+        meta.append(time);
+      }
+      if (m.editedBy) meta.append(make('span', '', `edited by ${m.editedBy}${m.editedAt ? `, ${timeText(m.editedAt)}` : ''}`));
+      if (m.id) { // older versions of the script don't send an id, and can't take edits
+        const edit = make('button', 'memory-edit', 'Edit');
+        edit.type = 'button';
+        edit.setAttribute('aria-label', `Edit ${m.name}'s memory`);
+        edit.addEventListener('click', () => openEditor(li, m));
+        meta.append(edit);
+      }
+      li.append(make('p', 'memory-text', m.memory), meta);
       return li;
     }
 
-    // The memory box starts as one line, grows with the text, and only
-    // mentions the limit once it's close.
+    // Anyone can fix a memory; their name is shown on it afterward.
+    function openEditor(li, m) {
+      const editor = make('form', 'memory-editor');
+      editor.noValidate = true;
+      const text = make('textarea');
+      text.rows = 1;
+      text.maxLength = MAX_MEMORY;
+      text.value = m.memory;
+      text.enterKeyHint = 'send';
+      text.setAttribute('aria-label', `${m.name}'s memory`);
+      const who = make('input');
+      who.type = 'text';
+      who.maxLength = 60;
+      who.placeholder = 'Your name';
+      who.setAttribute('aria-label', 'Edited by (your name)');
+      who.autocomplete = 'name';
+      const save = make('button', 'btn btn-gold', 'Save');
+      save.type = 'submit';
+      const cancel = make('button', 'memory-edit', 'Cancel');
+      cancel.type = 'button';
+      const problem = make('p', 'memory-problem');
+      problem.setAttribute('role', 'alert');
+      editor.append(text, who, save, cancel, problem);
+
+      const close = (updated) => {
+        const next = card(updated, false);
+        li.replaceWith(next);
+        const again = next.querySelector('.memory-edit');
+        if (again) again.focus({ preventScroll: true });
+      };
+      cancel.addEventListener('click', () => close(m));
+      editor.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(m); });
+      text.addEventListener('input', () => fit(text));
+      sendOnEnter(text, editor);
+
+      editor.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (save.disabled) return;
+        const memory = text.value.trim();
+        const name = who.value.replace(/\s+/g, ' ').trim();
+        if (memory.length < 2) { problem.textContent = "The memory can't be empty."; text.focus(); return; }
+        if (memory === m.memory) { close(m); return; }
+        if (name.length < 2) { problem.textContent = 'Add your name so people know who made the edit.'; who.focus(); return; }
+
+        save.disabled = true;
+        save.textContent = 'Saving…';
+        problem.textContent = '';
+        try {
+          const { device, browser, timezone } = deviceDetails();
+          const result = await callScript(SCRIPT_URL, {
+            method: 'POST',
+            body: new URLSearchParams({ type: 'edit', id: m.id, was: m.memory, memory, editor: name, device, browser, timezone }),
+          });
+          if (result.ok && result.memory) { close(result.memory); return; }
+          problem.textContent = result.error || "That didn't save. Please try again.";
+          if (result.memory) { // someone else edited it first: carry on from their version
+            m = result.memory;
+            text.value = m.memory;
+            fit(text);
+          }
+        } catch (err) {
+          problem.textContent = "Couldn't save that. Check your connection and try again.";
+        }
+        save.disabled = false;
+        save.textContent = 'Save';
+      });
+
+      li.classList.remove('is-new');
+      li.replaceChildren(editor);
+      fit(text);
+      text.focus();
+      text.setSelectionRange(text.value.length, text.value.length);
+    }
+
+    // Enter sends; Shift+Enter starts a new line.
+    function sendOnEnter(textarea, target) {
+      textarea.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        target.requestSubmit();
+      });
+    }
+
+    // Text boxes start as one line and grow with the text.
+    function fit(textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${textarea.scrollHeight + 2}px`; // + top and bottom border
+    }
+
+    // The limit is only mentioned once it's close.
     function fitText() {
-      textInput.style.height = 'auto';
-      textInput.style.height = `${textInput.scrollHeight + 2}px`; // + top and bottom border
+      fit(textInput);
       const left = MAX_MEMORY - textInput.value.length;
       count.hidden = left > 100;
       count.textContent = `${left} character${left === 1 ? '' : 's'} left`;
@@ -309,10 +422,15 @@
     }
 
     textInput.addEventListener('input', fitText);
-    window.addEventListener('resize', fitText);
+    window.addEventListener('resize', () => {
+      fitText();
+      wall.querySelectorAll('textarea').forEach(fit);
+    });
+    sendOnEnter(textInput, form);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (btn.disabled) return;
       const name = nameInput.value.replace(/\s+/g, ' ').trim();
       const memory = textInput.value.trim();
       if (name.length < 2) { setStatus('err', 'Please add your name.'); nameInput.focus(); return; }
@@ -334,7 +452,7 @@
         });
         if (!result.ok) { setStatus('err', result.error || "That didn't go through. Please try again."); return; }
         note.textContent = '';
-        wall.prepend(card({ name, memory }, true));
+        wall.prepend(card(result.memory || { name, memory, at: new Date().toISOString() }, true));
         textInput.value = '';
         fitText();
         setStatus('ok', `Thank you, ${name.split(' ')[0]}. Your memory is on the wall.`);
