@@ -57,6 +57,14 @@ repeat taps, and stops accepting posts and edits for a while after about 30 in 1
 If the script that's deployed is older than the memory wall, the page says "The wall opens soon"
 and keeps the form closed. If it's older than editing, times and Edit buttons don't show.
 
+**New memories send a notification** to your phone through [ntfy](https://ntfy.sh). Subscribe to the
+topic in the ntfy app. The topic is a random name that `setup` creates; it's kept in the script
+editor under **Project Settings → Script Properties** as `NTFY_TOPIC`, never in this repository,
+because anyone who knows it can read the notifications. Change it there to use another topic, or
+delete it to stop the notifications. If one doesn't arrive, look under **Executions** in the script
+editor. A "429" there means ntfy.sh is limiting Google's shared servers; adding an access token
+from a free ntfy account as `NTFY_TOKEN` should get around that.
+
 For a new party year, change `PARTY_YEAR` in `Code.gs` and redeploy. The wall starts fresh and
 the old memories stay in the Sheet.
 
@@ -71,9 +79,10 @@ the Sheet. Apps Script authorization often fails when several Google accounts ar
 2. Delete whatever is in `Code.gs` and paste in everything from `apps-script/Code.gs`
    (keep the `/** @OnlyCurrentDoc */` first line). Click **Save**.
 3. Authorize it: click **Run** in the toolbar above the code (`setup` is the first function,
-   so it's the one that runs), then **Review permissions** and pick your account. You can also
-   skip this step: Deploy (step 4) shows the same permission prompt. It should only ask to
-   "View and manage spreadsheets that this application has been installed in".
+   so it's the one that runs), then **Review permissions** and pick your account. It should only
+   ask to "View and manage spreadsheets that this application has been installed in" and to
+   "Connect to an external service" (for ntfy). Allow both. The Execution log then shows the
+   ntfy topic to subscribe to.
    If Google says the app is unverified, click **Advanced → Go to … (unsafe)**. It's your own script.
 4. Click **Deploy → New deployment**. Click the gear next to "Select type" and pick **Web app**.
    - Description: `Party site`
@@ -87,7 +96,8 @@ the Sheet. Apps Script authorization often fails when several Google accounts ar
 7. Commit and push.
 
 If you later edit the script, use **Deploy → Manage deployments → Edit → Version: New version**
-so the URL stays the same.
+so the URL stays the same. If the change needs a new permission, click **Run** on `setup` and approve
+it *before* deploying.
 
 ## Site traffic
 
