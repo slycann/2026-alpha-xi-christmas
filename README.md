@@ -81,7 +81,8 @@ the Sheet. Apps Script authorization often fails when several Google accounts ar
 3. Authorize it: click **Run** in the toolbar above the code (`setup` is the first function,
    so it's the one that runs), then **Review permissions** and pick your account. It should only
    ask to "View and manage spreadsheets that this application has been installed in" and to
-   "Connect to an external service" (for ntfy). Allow both. The Execution log then shows the
+   "Connect to an external service" (for ntfy). Tick both boxes if Google shows them separately.
+   If the run stops after you approve, click **Run** again. The Execution log then shows the
    ntfy topic to subscribe to.
    If Google says the app is unverified, click **Advanced → Go to … (unsafe)**. It's your own script.
 4. Click **Deploy → New deployment**. Click the gear next to "Select type" and pick **Web app**.

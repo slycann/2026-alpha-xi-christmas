@@ -56,6 +56,8 @@ const SITE_URL = 'https://slycann.github.io/2026-alpha-xi-christmas/';
 // Run this from the editor (pick "setup" in the toolbar, click Run) to authorize the script and
 // send a test notification. Running it again is safe and keeps the same topic.
 function setup() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); // asks for any permission not granted yet
+
   getSheet_(RSVP_SHEET, RSVP_HEADERS);
   getSheet_(VISITS_SHEET, VISITS_HEADERS);
   getSheet_(MEMORIES_SHEET, MEMORIES_HEADERS);
