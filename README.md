@@ -25,6 +25,12 @@ The passcode is shared with guests directly; it isn't written anywhere in this r
 After changing `css/style.css` or `js/main.js`, change the `?v=` on their links in `index.html`
 (and the style link in `next-party/index.html`) so returning visitors get the new version right away.
 
+## The album photos
+
+The photos under the group picture are copies in `images/2026/`; the button opens the Google
+Photos album. New photos in the album don't appear on the page by themselves. To swap one, replace
+the file (landscape, or portrait for the ones marked `tall` in `index.html`) and update its `alt` text.
+
 ## The memory wall
 
 The form and the wall sit above the group photo, so each new memory pushes the photo down.

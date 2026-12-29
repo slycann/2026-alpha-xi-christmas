@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=GFS+Didot&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261229c">
+  <link rel="stylesheet" href="css/style.css?v=20261229d">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -120,11 +120,24 @@
       </div>
 
       <figure class="highlight container">
-        <button type="button" class="highlight-photo" id="highlight-photo" aria-label="View the group photo larger">
+        <button type="button" class="highlight-photo js-photo" id="highlight-photo" aria-label="View the group photo larger">
           <img src="images/party-2026.jpg" width="1600" height="1200" alt="Thirteen Brothers together by the Christmas tree at the 2026 Alpha Xi Christmas Party, most of them throwing up hand signs" fetchpriority="high">
         </button>
         <figcaption>Saturday, December 26, 2026</figcaption>
       </figure>
+
+      <!-- A few photos from the Google Photos album, copied into images/2026/ -->
+      <div class="album container">
+        <ul class="shots" aria-label="Photos from the 2026 party">
+          <li class="shot"><button type="button" class="js-photo"><img src="images/2026/bar.jpg" width="836" height="627" alt="Two guests at the Book's House bar with football on both TVs" loading="lazy" decoding="async"></button></li>
+          <li class="shot"><button type="button" class="js-photo"><img src="images/2026/dinner.jpg" width="836" height="627" alt="Brothers at dinner in the Book's House dining room" loading="lazy" decoding="async"></button></li>
+          <li class="shot tall"><button type="button" class="js-photo"><img src="images/2026/plate.jpg" width="900" height="1200" alt="A Brother on his phone behind a tray of smoked meat, mac and cheese, greens, and potato salad" loading="lazy" decoding="async"></button></li>
+          <li class="shot tall"><button type="button" class="js-photo"><img src="images/2026/cards.jpg" width="627" height="836" alt="A full hand of cards at the card table" loading="lazy" decoding="async"></button></li>
+          <li class="shot"><button type="button" class="js-photo"><img src="images/2026/kitchen.jpg" width="1200" height="900" alt="Brothers gathered around the kitchen island at the after party" loading="lazy" decoding="async"></button></li>
+          <li class="shot"><button type="button" class="js-photo"><img src="images/2026/group.jpg" width="836" height="627" alt="Another take of the group photo by the Christmas tree" loading="lazy" decoding="async"></button></li>
+        </ul>
+        <a class="btn btn-gold" href="https://photos.app.goo.gl/bAqqsPVdz37BZWjP9" target="_blank" rel="noopener">See the Full Album</a>
+      </div>
     </header>
 
     <div class="kente" aria-hidden="true"></div>
@@ -203,6 +216,6 @@
     <img id="lightbox-img" src="" alt="">
   </dialog>
 
-  <script src="js/main.js?v=20261229c"></script>
+  <script src="js/main.js?v=20261229d"></script>
 </body>
 </html>

@@ -407,6 +407,24 @@ html:not(.is-unlocked) .site { display: none; }
 .highlight-photo img { width: 100%; height: auto; }
 .highlight figcaption { margin-top: 14px; font-family: var(--f-display); font-style: italic; font-size: 1.1rem; color: var(--gold-soft); }
 
+/* ---------- Album photos ----------
+   Column widths are set so two wide photos stacked match one tall photo. */
+.album { max-width: 1000px; margin-top: 34px; }
+.shots {
+  list-style: none;
+  margin: 0 0 30px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.16fr 1.16fr;
+  gap: 10px;
+}
+.shot.tall { grid-row: span 2; }
+.shots button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #070605; cursor: zoom-in; overflow: hidden; }
+.shots img { width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .3s ease; }
+.shot.tall img { aspect-ratio: 3 / 4; }
+.shots button:hover img { transform: scale(1.03); }
+.shots button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
+
 /* ==========================================================
    MEMORY WALL
    ========================================================== */
@@ -575,6 +593,10 @@ html:not(.is-unlocked) .site { display: none; }
   .memory-form > input, .memory-form > textarea { padding-inline: 11px; font-size: 1rem; }
   .memory-form .btn { grid-column: 1 / -1; }
   .highlight { width: 100%; margin-top: 26px; }
+  .shots { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lightbox-close { right: -8px; }
+  .shot.tall { grid-row: auto; }
+  .album .btn { width: 100%; }
   .highlight-photo { padding: 6px 0; border-inline: 0; }
   .next-date strong { display: block; }
   .next-date a { display: inline-block; margin: 2px 0 0; padding: 6px; }

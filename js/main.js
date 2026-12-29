@@ -138,9 +138,11 @@
     lightbox.querySelector('.lightbox-close').addEventListener('click', () => lightbox.close());
     lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
 
-    const highlight = document.getElementById('highlight-photo');
-    const photo = highlight.querySelector('img');
-    highlight.addEventListener('click', () => openPhoto(photo.src, photo.alt));
+    // The main photo and the album photos under it
+    document.querySelectorAll('.js-photo').forEach((btn) => {
+      const photo = btn.querySelector('img');
+      btn.addEventListener('click', () => openPhoto(photo.src, photo.alt));
+    });
 
     initReels();
   }
