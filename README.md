@@ -27,7 +27,7 @@ After changing `css/style.css` or `js/main.js`, change the `?v=` on their links 
 
 ## The memory wall
 
-The form sits above the group photo; the memories show below it.
+The form and the wall sit above the group photo, so each new memory pushes the photo down.
 
 Memories are saved in the Sheet's **Memories** tab. The page only ever receives the name and
 the memory; everything else stays in the Sheet:

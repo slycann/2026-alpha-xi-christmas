@@ -247,7 +247,6 @@
     const btn = form.querySelector('button[type="submit"]');
     const btnLabel = btn.textContent;
     const status = document.getElementById('memory-status');
-    const fine = document.getElementById('memory-fine');
     const note = document.getElementById('wall-note');
     const wall = document.getElementById('wall');
     let ready = null; // resolves to true once the Sheet is confirmed ready for memories
@@ -280,11 +279,6 @@
       count.textContent = `${left} character${left === 1 ? '' : 's'} left`;
     }
 
-    function showForm(show) {
-      form.hidden = !show;
-      fine.hidden = !show;
-    }
-
     async function load() {
       note.textContent = 'Loading memories…';
       let data;
@@ -302,11 +296,11 @@
       // An older version of the script answers without a list, and would file a
       // memory as an RSVP. Keep the form closed until the current one is live.
       if (!data || !Array.isArray(data.memories)) {
-        showForm(false);
+        form.hidden = true;
         note.textContent = 'The wall opens soon. Check back shortly to add your memory.';
         return false;
       }
-      showForm(true);
+      form.hidden = false;
       wall.replaceChildren(...data.memories.map((m) => card(m, false)));
       note.textContent = data.memories.length ? '' : 'No memories yet. Yours can be the first on the wall.';
       return true;
@@ -314,7 +308,6 @@
 
     textInput.addEventListener('input', fitText);
     window.addEventListener('resize', fitText);
-    nameInput.value = store.get(RSVP_KEY) || '';
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -342,11 +335,7 @@
         wall.prepend(card({ name, memory }, true));
         textInput.value = '';
         fitText();
-        setStatus('ok', `Thank you, ${name.split(' ')[0]}. `);
-        const see = document.createElement('a');
-        see.href = '#memories';
-        see.textContent = 'Your memory is on the wall.';
-        status.append(see);
+        setStatus('ok', `Thank you, ${name.split(' ')[0]}. Your memory is on the wall.`);
       } catch (err) {
         setStatus('err', "Couldn't send that. Check your connection and try again.");
       } finally {

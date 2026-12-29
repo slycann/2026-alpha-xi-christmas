@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=GFS+Didot&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261229b">
+  <link rel="stylesheet" href="css/style.css?v=20261229c">
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -97,9 +97,10 @@
           <span class="hero-sub">2026 Alpha Xi Christmas Party</span>
         </h1>
         <p class="lede">Thank you for joining us for the 2026 Alpha Xi Christmas Party. Year 22 was one to remember, and we're already looking forward to the next one.</p>
+        <p class="next-date">Next party: <strong>Sunday, December 26, 2027</strong> <a href="next-party/">How we pick the date</a></p>
       </div>
 
-      <!-- Add a memory: saved to the Google Sheet's Memories tab, shown on the wall below the photo -->
+      <!-- Add a memory: saved to the Google Sheet's Memories tab -->
       <div id="share" class="share container">
         <form id="memory-form" class="memory-form" aria-label="Add a memory" autocomplete="on" novalidate>
           <input id="memory-name" name="name" type="text" maxlength="60" placeholder="Name" aria-label="Name" autocomplete="name" required>
@@ -110,7 +111,12 @@
         </form>
         <p id="memory-count" class="count" hidden></p>
         <p id="memory-status" class="memory-status" role="status" aria-live="polite"></p>
-        <p id="memory-fine" class="fine">Your name and memory go on this page. The host also sees the time, your RSVP name, and basic device details.</p>
+
+        <!-- The wall: newest first, loaded from the same tab. It pushes the photo down as it grows. -->
+        <div id="memories">
+          <p id="wall-note" class="wall-note" role="status" aria-live="polite">Loading memories…</p>
+          <ul id="wall" class="wall" aria-label="Memories from the party"></ul>
+        </div>
       </div>
 
       <figure class="highlight container">
@@ -119,21 +125,7 @@
         </button>
         <figcaption>Saturday, December 26, 2026</figcaption>
       </figure>
-
-      <div class="hero-actions">
-        <a class="btn btn-ghost" href="next-party/">When's the Next One?</a>
-      </div>
     </header>
-
-    <div class="kente" aria-hidden="true"></div>
-
-    <!-- Memory wall: loaded from the Google Sheet's Memories tab -->
-    <section id="memories" class="memories container" aria-labelledby="memories-title">
-      <h2 id="memories-title" class="section-title center">Memories from the Party</h2>
-
-      <div id="wall-note" class="wall-note" role="status" aria-live="polite">Loading memories…</div>
-      <ul id="wall" class="wall" aria-label="Memories from the party"></ul>
-    </section>
 
     <div class="kente" aria-hidden="true"></div>
 
@@ -211,6 +203,6 @@
     <img id="lightbox-img" src="" alt="">
   </dialog>
 
-  <script src="js/main.js?v=20261229b"></script>
+  <script src="js/main.js?v=20261229c"></script>
 </body>
 </html>

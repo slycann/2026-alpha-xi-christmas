@@ -360,10 +360,14 @@ html:not(.is-unlocked) .site { display: none; }
   text-transform: uppercase;
 }
 
+.next-date { margin: 20px 0 0; font-size: 1.1rem; }
+.next-date strong { font-family: var(--f-display); font-size: 1.3em; white-space: nowrap; }
+.next-date a { margin-left: 10px; font-size: .95rem; white-space: nowrap; }
+
 /* ---------- Add a memory: one row ---------- */
 .share { max-width: 1000px; margin-top: 28px; scroll-margin-top: 24px; }
 .memory-form { position: relative; display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
-.memory-form[hidden], .count[hidden], .fine[hidden] { display: none; }
+.memory-form[hidden], .count[hidden] { display: none; }
 .memory-form > input, .memory-form > textarea {
   display: block;
   width: 100%;
@@ -384,7 +388,6 @@ html:not(.is-unlocked) .site { display: none; }
 .memory-form .btn { min-height: 52px; padding: 10px 22px; letter-spacing: .12em; white-space: nowrap; }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .count { margin: 8px 0 0; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fine { margin: 10px 0 0; font-size: .82rem; line-height: 1.5; color: var(--muted); }
 .memory-status { margin: 12px 0 0; }
 .memory-status:empty { display: none; }
 .memory-status.ok { color: var(--gold-soft); font-family: var(--f-display); font-size: 1.25rem; }
@@ -403,27 +406,26 @@ html:not(.is-unlocked) .site { display: none; }
 .highlight-photo:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 4px; }
 .highlight-photo img { width: 100%; height: auto; }
 .highlight figcaption { margin-top: 14px; font-family: var(--f-display); font-style: italic; font-size: 1.1rem; color: var(--gold-soft); }
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 30px 20px 0; }
 
 /* ==========================================================
    MEMORY WALL
    ========================================================== */
-.memories { padding: 80px 0 90px; }
-.wall-note { margin: 26px auto 0; text-align: center; color: var(--muted); }
+.wall-note { margin: 18px auto 0; text-align: center; color: var(--muted); }
 .wall-note:empty { display: none; }
 .wall-note button { background: none; border: 0; padding: 6px; font: inherit; color: var(--gold-soft); text-decoration: underline; cursor: pointer; }
 .wall {
   list-style: none;
-  margin: 34px 0 0;
+  margin: 22px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 350px));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   justify-content: center;
   align-items: start;
   gap: 18px;
 }
 .wall:empty { display: none; }
 .memory {
+  text-align: left;
   display: flex;
   flex-direction: column;
   color: var(--ink);
@@ -574,9 +576,9 @@ html:not(.is-unlocked) .site { display: none; }
   .memory-form .btn { grid-column: 1 / -1; }
   .highlight { width: 100%; margin-top: 26px; }
   .highlight-photo { padding: 6px 0; border-inline: 0; }
-  .hero-actions .btn { width: 100%; }
+  .next-date strong { display: block; }
+  .next-date a { display: inline-block; margin: 2px 0 0; padding: 6px; }
   .hero-sub { font-size: min(.86rem, 3.6vw); letter-spacing: .08em; }
-  .memories { padding: 60px 0 70px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
