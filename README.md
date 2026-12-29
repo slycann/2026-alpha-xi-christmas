@@ -1,9 +1,13 @@
-# Alpha Xi Christmas Party · Year 22
+# Alpha Xi Christmas Party
 
-The invitation site for the 22nd Alpha Xi Christmas Party (Saturday, Dec 26, 2026 · 5 PM).
-It's a static site hosted on GitHub Pages: a passcode screen, the party details, a
-"Gold Elephant" gift exchange section, photo reels at the top and bottom, and a one-field
-RSVP that writes to a Google Sheet.
+The website for the Alpha Xi Christmas Party, hosted on GitHub Pages. Year 22 was
+Saturday, December 26, 2026.
+
+| Page | Address | What it is |
+| --- | --- | --- |
+| Front page | `/` | Thank-you page with the 2026 group photo and the memory wall (passcode) |
+| Party date | `/next-party/` | How the date is picked, with a chart of the rules (no passcode) |
+| 2026 invitation | `/2026-invite/` | The archived invitation (passcode). RSVPs are closed and visits aren't logged |
 
 The passcode is shared with guests directly; it isn't written anywhere in this repo.
 
@@ -11,13 +15,34 @@ The passcode is shared with guests directly; it isn't written anywhere in this r
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole page: passcode screen, hero, The Night, gift exchange, RSVP |
-| `css/style.css` | All styling (black & old gold, Christmas red/green accents) |
-| `js/main.js` | Passcode check, photo reels, countdown, snow, RSVP submit. **Settings are at the top.** |
-| `images/` | The six party photos, resized for the web |
-| `apps-script/Code.gs` | The Google Apps Script that receives RSVPs and adds rows to the Sheet |
+| `index.html`, `js/main.js` | The front page. **Settings are at the top of `main.js`.** |
+| `css/style.css` | Styles for the front page, also used by `next-party/` |
+| `next-party/` | The party date page. The seven rules are the table rows in its `index.html` |
+| `2026-invite/` | The archived invitation, with its own copy of its styles and script |
+| `images/` | Party photos, resized for the web |
+| `apps-script/Code.gs` | The Google Apps Script that reads and writes the party's Google Sheet |
 
-## Connect the RSVP form to the Google Sheet (one time, about 3 minutes)
+## The memory wall
+
+Memories are saved in the Sheet's **Memories** tab. The page only ever receives the name and
+the memory; everything else stays in the Sheet:
+
+- when it was posted, the party year, a word count, and an ID
+- whether the name matches someone on the RSVPs tab, and the name that device RSVP'd with
+- device type, browser, operating system, screen size, time zone, and language
+- the site they came from, if any
+
+**To take a memory off the page,** untick its **Show on page** box. Tick it to bring it back.
+**Host notes** is a free column for you. Fixing a typo in the Sheet fixes it on the page too.
+
+The form allows 600 characters, ignores repeat taps, and stops accepting posts for a while after
+about 30 in 10 minutes. If the script that's deployed is older than the memory wall, the page
+says "The wall opens soon" and keeps the form closed.
+
+For a new party year, change `PARTY_YEAR` in `Code.gs` and redeploy. The wall starts fresh and
+the old memories stay in the Sheet.
+
+## Connect the site to the Google Sheet (one time, about 3 minutes)
 
 This is already done for the live site. These steps are for reconnecting it or setting up a new Sheet.
 
@@ -33,29 +58,29 @@ the Sheet. Apps Script authorization often fails when several Google accounts ar
    "View and manage spreadsheets that this application has been installed in".
    If Google says the app is unverified, click **Advanced → Go to … (unsafe)**. It's your own script.
 4. Click **Deploy → New deployment**. Click the gear next to "Select type" and pick **Web app**.
-   - Description: `RSVP`
+   - Description: `Party site`
    - Execute as: **Me**
    - Who has access: **Anyone**
 5. Click **Deploy** and copy the **Web app URL** (it ends in `/exec`).
-6. In `js/main.js`, paste it between the quotes on the `RSVP_ENDPOINT` line:
+6. In `js/main.js`, paste it between the quotes on the `SCRIPT_URL` line:
    ```js
-   const RSVP_ENDPOINT = 'https://script.google.com/macros/s/XXXXXXXX/exec';
+   const SCRIPT_URL = 'https://script.google.com/macros/s/XXXXXXXX/exec';
    ```
-7. Commit and push. Each RSVP shows up as a new row: timestamp + name.
+7. Commit and push.
 
 If you later edit the script, use **Deploy → Manage deployments → Edit → Version: New version**
 so the URL stays the same.
 
 ## Site traffic
 
-The live site sends three events to the same Apps Script as RSVPs: **Page view** (every time
+The front page sends three events to the same Apps Script: **Page view** (every time
 the page opens), **Unlocked** (correct passcode entered) and **Wrong passcode**. Each lands as a
 row in the Sheet's **Visits** tab with a timestamp, a random device ID and Phone/Computer.
 The **Traffic** tab totals them: page views, devices that opened the page, devices that
 unlocked it, wrong attempts, phone vs. computer, RSVPs, and a by-day table.
 
 - Counts are per device, not per person: one brother on a phone and a laptop counts twice.
-- The device ID is random and isn't connected to names or RSVPs.
+- The device ID is random. It's never sent with a memory, so it isn't connected to any name.
 - Only the live site (`slycann.github.io`) is logged; local previews aren't.
 - To leave your own devices out, open the site once on each with `?notrack` on the end:
   `https://slycann.github.io/2026-alpha-xi-christmas/?notrack`. Use `?track` to undo it.
@@ -68,14 +93,14 @@ The page stores a SHA-256 hash of the passcode, not the passcode itself. To chan
 printf 'NEWCODE' | shasum -a 256
 ```
 
-Paste the result into `PASS_HASH` in `js/main.js`.
+Paste the result into `PASS_HASH` in `js/main.js` (and `2026-invite/main.js` for the archive).
 
 ## About the passcode (read this)
 
 GitHub Pages has no real password protection, so the passcode screen is a courtesy lock that
 keeps casual visitors and search engines out (the page also tells search engines not to index it).
 Someone who views the page source, or browses the GitHub repository, can still see the
-addresses and photos. Don't put anything on the site you wouldn't be OK with a stranger seeing.
+addresses, photos, and memory wall. Don't put anything on the site you wouldn't be OK with a stranger seeing.
 
 ## Preview locally
 

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How We Pick the Party Date · Alpha Xi Christmas Party</title>
+  <meta name="description" content="The day of the week Christmas falls on decides when the Alpha Xi Christmas Party happens.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c0b09">
+  <meta property="og:title" content="How We Pick the Party Date · Alpha Xi Christmas Party">
+  <meta property="og:description" content="Find the day Christmas falls on, and you've got the date of the next party.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://slycann.github.io/2026-alpha-xi-christmas/next-party/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='24' fill='%23d4af37'/%3E%3Crect x='26' y='6' width='12' height='8' rx='2' fill='%230c0b09'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='26' font-weight='700' text-anchor='middle' fill='%230c0b09'%3E%CE%91%CE%9E%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=GFS+Didot&family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="next-party.css">
+</head>
+<body>
+  <div class="lights" aria-hidden="true"></div>
+
+  <main class="date-page container">
+    <header class="date-head">
+      <h1 class="section-title">How We Pick the Party Date</h1>
+      <p class="lede">It all depends on the day of the week Christmas falls on. Find that day in the chart, and the gold marker is the party.</p>
+    </header>
+
+    <!-- The script works these out from the chart below; what's typed here is the fallback for 2027. -->
+    <section class="answer" aria-live="polite">
+      <p class="answer-why" id="answer-why">Christmas 2027 is a Saturday, so the party is</p>
+      <p class="answer-date" id="answer-date">Sunday, December 26, 2027</p>
+    </section>
+
+    <div class="years" id="years" role="group" aria-label="Pick a year"></div>
+
+    <section class="chart" aria-labelledby="chart-title">
+      <h2 id="chart-title" class="chart-title">The party is always a Friday, Saturday, or Sunday within two days of Christmas</h2>
+      <ul class="legend" aria-hidden="true">
+        <li><span class="key key-xmas"></span>Christmas Day</li>
+        <li><span class="key key-party"></span>Party day</li>
+      </ul>
+
+      <div class="plot" id="plot">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">If Christmas is&nbsp;a</th>
+              <th scope="col"><span class="mon">Dec</span> 23</th>
+              <th scope="col"><span class="mon">Dec</span> 24</th>
+              <th scope="col"><span class="mon">Dec</span> 25</th>
+              <th scope="col"><span class="mon">Dec</span> 26</th>
+              <th scope="col"><span class="mon">Dec</span> 27</th>
+            </tr>
+          </thead>
+          <!-- THE RULES. data-weekday: the day Christmas falls on (0 = Sunday).
+               data-offset: days from Christmas to the party (negative = before). -->
+          <tbody id="rules">
+            <tr data-weekday="0" data-offset="-2">
+              <th scope="row"><span class="falls">Sunday</span><span class="rule">party the previous Friday</span></th>
+              <td class="party" style="--span:2" data-side="before"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Fri</span></td><td><span class="day">Sat</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Sun</span></td><td><span class="day">Mon</span></td><td><span class="day">Tue</span></td>
+            </tr>
+            <tr data-weekday="1" data-offset="-2">
+              <th scope="row"><span class="falls">Monday</span><span class="rule">party the previous Saturday</span></th>
+              <td class="party" style="--span:2" data-side="before"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Sat</span></td><td><span class="day">Sun</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Mon</span></td><td><span class="day">Tue</span></td><td><span class="day">Wed</span></td>
+            </tr>
+            <tr data-weekday="2" data-offset="-2">
+              <th scope="row"><span class="falls">Tuesday</span><span class="rule">party the previous Sunday</span></th>
+              <td class="party" style="--span:2" data-side="before"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Sun</span></td><td><span class="day">Mon</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Tue</span></td><td><span class="day">Wed</span></td><td><span class="day">Thu</span></td>
+            </tr>
+            <tr data-weekday="3" data-offset="2">
+              <th scope="row"><span class="falls">Wednesday</span><span class="rule">party the following Friday</span></th>
+              <td><span class="day">Mon</span></td><td><span class="day">Tue</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Wed</span></td><td><span class="day">Thu</span></td><td class="party" style="--span:2" data-side="after"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Fri</span></td>
+            </tr>
+            <tr data-weekday="4" data-offset="1">
+              <th scope="row"><span class="falls">Thursday</span><span class="rule">party the following Friday</span></th>
+              <td><span class="day">Tue</span></td><td><span class="day">Wed</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Thu</span></td><td class="party" style="--span:1" data-side="after"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Fri</span></td><td><span class="day">Sat</span></td>
+            </tr>
+            <tr data-weekday="5" data-offset="1">
+              <th scope="row"><span class="falls">Friday</span><span class="rule">party the following Saturday</span></th>
+              <td><span class="day">Wed</span></td><td><span class="day">Thu</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Fri</span></td><td class="party" style="--span:1" data-side="after"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Sat</span></td><td><span class="day">Sun</span></td>
+            </tr>
+            <tr data-weekday="6" data-offset="1">
+              <th scope="row"><span class="falls">Saturday</span><span class="rule">party the following Sunday</span></th>
+              <td><span class="day">Thu</span></td><td><span class="day">Fri</span></td><td class="xmas"><span class="mark"><span class="sr-only">Christmas, </span>Sat</span></td><td class="party" style="--span:1" data-side="after"><span class="mark" tabindex="0"><span class="sr-only">Party, </span>Sun</span></td><td><span class="day">Mon</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="tip" id="tip" role="tooltip" hidden></div>
+      </div>
+    </section>
+
+    <section class="why">
+      <div>
+        <h2>Christmas on a Sunday, Monday, or Tuesday</h2>
+        <p>The party comes first, on the weekend just before Christmas. It's always December 23.</p>
+      </div>
+      <div>
+        <h2>Christmas on a Wednesday through Saturday</h2>
+        <p>The party comes after, on the weekend that follows. It's December 26, or December 27 when Christmas is a Wednesday.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="kente" aria-hidden="true"></div>
+  <footer class="footer">
+    <p class="footer-greek" aria-hidden="true">ΑΦΑ</p>
+    <p class="footer-links"><a href="../">Back to the Alpha Xi Christmas Party</a></p>
+  </footer>
+
+  <script src="next-party.js"></script>
+</body>
+</html>

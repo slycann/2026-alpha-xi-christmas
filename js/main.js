@@ -5,19 +5,16 @@
      SETTINGS
      ========================================================== */
 
-  // Paste your Google Apps Script web app URL between the quotes (see README.md).
-  // It looks like: https://script.google.com/macros/s/AKfy.../exec
-  const RSVP_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwHa0SaYdR874182clxz4TVK1AaElnx6EPtn5oTQuQH7MK3ucUrlOPcnkazmGVVZK8Qyg/exec';
+  // The Google Apps Script web app that reads and writes the party Sheet (see README.md).
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHa0SaYdR874182clxz4TVK1AaElnx6EPtn5oTQuQH7MK3ucUrlOPcnkazmGVVZK8Qyg/exec';
 
   // SHA-256 of the passcode, so the passcode itself isn't sitting in the page source.
   // To change the passcode, run:  printf 'NEWCODE' | shasum -a 256
   const PASS_HASH = 'a486e5558353d0a590552ea5e0b0ccf4d2d9a1ea92d319b2ad5711e9ba10deb1';
 
-  // Saturday, December 26, 2026 at 5:00 PM Pacific
-  const PARTY_START = new Date('2026-12-26T17:00:00-08:00');
-
   const UNLOCK_KEY = 'axi22-unlocked';
-  const RSVP_KEY = 'axi22-rsvp';
+  const RSVP_KEY = 'axi22-rsvp';   // the name this device RSVP'd with
+  const MAX_MEMORY = 600;
 
   const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,10 +27,10 @@
 
   /* ==========================================================
      TRAFFIC LOGGING
-     Page views, passcode unlocks, and wrong passcodes go to the same Apps Script
-     as RSVPs and land in the Sheet's "Visits" tab. The visitor ID is a random code
-     saved on the device, used only to count unique devices; it isn't tied to any
-     name or RSVP. Only visits to the live site are logged.
+     Page views, passcode unlocks, and wrong passcodes go to the Apps Script and land
+     in the Sheet's "Visits" tab. The visitor ID is a random code saved on the device,
+     used only to count unique devices; it's never sent with a memory, so it isn't tied
+     to any name. Only visits to the live site are logged.
      Open the site once with ?notrack on your own devices to leave them out
      (?track turns logging back on for that device).
      ========================================================== */
@@ -56,11 +53,11 @@
   }
 
   function track(event) {
-    if (!RSVP_ENDPOINT || window.location.hostname !== TRACK_HOST) return;
+    if (!SCRIPT_URL || window.location.hostname !== TRACK_HOST) return;
     if (store.get(NOTRACK_KEY) === '1') return;
     const device = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) ? 'Phone' : 'Computer';
     try {
-      fetch(RSVP_ENDPOINT, {
+      fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
         keepalive: true,
@@ -108,8 +105,9 @@
         error.textContent = '';
         gate.classList.add('opening');
         root.classList.add('is-unlocked');
-        window.scrollTo(0, 0);
         initSite();
+        const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+        if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
         setTimeout(() => gate.remove(), 750);
       } else {
         track('Wrong passcode');
@@ -124,13 +122,30 @@
   }
 
   /* ==========================================================
-     PHOTO REELS
+     PHOTOS
      ========================================================== */
 
-  function initReels() {
-    const lightbox = document.getElementById('lightbox');
-    const lightboxImg = document.getElementById('lightbox-img');
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightbox-img');
 
+  function openPhoto(src, alt) {
+    lightboxImg.src = src;
+    lightboxImg.alt = alt;
+    if (typeof lightbox.showModal === 'function') lightbox.showModal();
+  }
+
+  function initPhotos() {
+    lightbox.querySelector('.lightbox-close').addEventListener('click', () => lightbox.close());
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
+
+    const highlight = document.getElementById('highlight-photo');
+    const photo = highlight.querySelector('img');
+    highlight.addEventListener('click', () => openPhoto(photo.src, photo.alt));
+
+    initReels();
+  }
+
+  function initReels() {
     document.querySelectorAll('.reel-track').forEach((track) => {
       if (track.childElementCount) return;
       const ids = track.dataset.photos.split(',').map((s) => s.trim());
@@ -153,18 +168,11 @@
           } else {
             btn.setAttribute('aria-label', 'View photo larger');
           }
-          btn.addEventListener('click', () => {
-            lightboxImg.src = img.src;
-            lightboxImg.alt = 'Brothers at a past Alpha Xi Christmas party';
-            if (typeof lightbox.showModal === 'function') lightbox.showModal();
-          });
+          btn.addEventListener('click', () => openPhoto(img.src, 'Brothers at a past Alpha Xi Christmas party'));
           track.appendChild(btn);
         });
       }
     });
-
-    lightbox.querySelector('.lightbox-close').addEventListener('click', () => lightbox.close());
-    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.close(); });
   }
 
   /* ==========================================================
@@ -188,131 +196,150 @@
   }
 
   /* ==========================================================
-     COUNTDOWN
+     MEMORY WALL ↔ GOOGLE SHEET
+     Reading:  GET  SCRIPT_URL?action=memories  → { ok, memories: [{ name, memory }] }
+     Posting:  POST type=memory with the name, the memory, and device details that
+               are saved in the Sheet but never sent back to the page.
      ========================================================== */
 
-  function initCountdown() {
-    const el = document.getElementById('countdown');
-    if (!el) return;
-    const units = {
-      d: el.querySelector('[data-unit="d"]'),
-      h: el.querySelector('[data-unit="h"]'),
-      m: el.querySelector('[data-unit="m"]'),
-      s: el.querySelector('[data-unit="s"]'),
+  // Broad labels only ("Safari", "iPhone"), not the full browser fingerprint.
+  function deviceDetails() {
+    const ua = navigator.userAgent;
+    const iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const first = (pairs) => (pairs.find(([re]) => re.test(ua)) || [null, 'Other'])[1];
+    let timezone = '';
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* leave blank */ }
+    let referrer = '';
+    try { referrer = document.referrer ? new URL(document.referrer).hostname : 'Direct link'; } catch (e) { /* leave blank */ }
+    return {
+      device: iPad || /Tablet/.test(ua) ? 'Tablet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'Phone' : 'Computer',
+      browser: first([
+        [/FBAN|FBAV/, 'Facebook app'], [/Instagram/, 'Instagram app'], [/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'],
+        [/SamsungBrowser/, 'Samsung Internet'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari'],
+      ]),
+      os: iPad ? 'iPadOS' : first([
+        [/iPhone|iPod/, 'iOS'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/CrOS/, 'ChromeOS'], [/Macintosh/, 'macOS'], [/Linux/, 'Linux'],
+      ]),
+      screen: `${window.screen.width}x${window.screen.height}`,
+      timezone,
+      language: navigator.language || '',
+      referrer,
     };
-    const pad = (n) => String(n).padStart(2, '0');
+  }
 
-    function tick() {
-      const diff = PARTY_START - new Date();
-      if (diff <= 0) {
-        el.classList.add('done');
-        el.textContent = "It's party time, Brothers. Merry Christmas!";
-        return false;
-      }
-      const s = Math.floor(diff / 1000);
-      units.d.textContent = Math.floor(s / 86400);
-      units.h.textContent = pad(Math.floor((s % 86400) / 3600));
-      units.m.textContent = pad(Math.floor((s % 3600) / 60));
-      units.s.textContent = pad(s % 60);
-      return true;
-    }
-
-    if (tick()) {
-      const timer = setInterval(() => { if (!tick()) clearInterval(timer); }, 1000);
+  async function callScript(url, options) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
-  /* ==========================================================
-     RSVP → GOOGLE SHEET
-     ========================================================== */
+  function initMemories() {
+    const form = document.getElementById('memory-form');
+    const nameInput = document.getElementById('memory-name');
+    const textInput = document.getElementById('memory-text');
+    const count = document.getElementById('memory-count');
+    const btn = form.querySelector('button[type="submit"]');
+    const btnLabel = btn.textContent;
+    const status = document.getElementById('memory-status');
+    const note = document.getElementById('wall-note');
+    const wall = document.getElementById('wall');
+    let ready = null; // resolves to true once the Sheet is confirmed ready for memories
 
-  // Both RSVP forms (top of page and bottom) share this handler.
-  function initRsvp() {
-    const forms = Array.from(document.querySelectorAll('form.js-rsvp'), (form) => {
-      const btn = form.querySelector('button[type="submit"]');
-      const status = document.getElementById(form.dataset.status);
-      return {
-        form,
-        btn,
-        label: btn.textContent,
-        input: form.querySelector('input[name="name"]'),
-        status,
-        baseClass: status.className,
-      };
+    function setStatus(kind, text) {
+      status.className = kind ? `memory-status ${kind}` : 'memory-status';
+      status.textContent = text;
+    }
+
+    // textContent only: whatever someone types is shown as plain text, never run as HTML
+    function card({ name, memory }, isNew) {
+      const li = document.createElement('li');
+      li.className = isNew ? 'memory is-new' : 'memory';
+      const text = document.createElement('p');
+      text.textContent = memory;
+      const by = document.createElement('p');
+      by.className = 'memory-by';
+      by.textContent = name;
+      li.append(text, by);
+      return li;
+    }
+
+    function updateCount() {
+      const left = MAX_MEMORY - textInput.value.length;
+      count.textContent = `${left} character${left === 1 ? '' : 's'} left`;
+    }
+
+    async function load() {
+      note.textContent = 'Loading memories…';
+      let data;
+      try {
+        data = await callScript(`${SCRIPT_URL}?action=memories`);
+      } catch (err) {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', () => { ready = load(); });
+        note.textContent = "The memories didn't load. ";
+        note.append(retry);
+        return false;
+      }
+      // An older version of the script answers without a list, and would file a
+      // memory as an RSVP. Keep the form closed until the current one is live.
+      if (!data || !Array.isArray(data.memories)) {
+        form.hidden = true;
+        note.textContent = 'The wall opens soon. Check back shortly to add your memory.';
+        return false;
+      }
+      form.hidden = false;
+      wall.replaceChildren(...data.memories.map((m) => card(m, false)));
+      note.textContent = data.memories.length ? '' : 'No memories yet. Yours can be the first on the wall.';
+      return true;
+    }
+
+    textInput.addEventListener('input', updateCount);
+    nameInput.value = store.get(RSVP_KEY) || '';
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.replace(/\s+/g, ' ').trim();
+      const memory = textInput.value.trim();
+      if (name.length < 2) { setStatus('err', 'Please add your name.'); nameInput.focus(); return; }
+      if (memory.length < 2) { setStatus('err', 'Please add your memory.'); textInput.focus(); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Adding…';
+      setStatus('', '');
+      try {
+        if (!(await ready)) {
+          ready = load();
+          if (!(await ready)) { if (!form.hidden) setStatus('err', "Couldn't reach the wall. Your memory is still here, so try again in a moment."); return; }
+        }
+        const result = await callScript(SCRIPT_URL, {
+          method: 'POST',
+          body: new URLSearchParams({
+            type: 'memory', name, memory, rsvp: store.get(RSVP_KEY) || '', website: form.elements.website.value, ...deviceDetails(),
+          }),
+        });
+        if (!result.ok) { setStatus('err', result.error || "That didn't go through. Please try again."); return; }
+        note.textContent = '';
+        wall.prepend(card({ name, memory }, true));
+        textInput.value = '';
+        updateCount();
+        setStatus('ok', `Thank you, ${name.split(' ')[0]}. Your memory is on the wall.`);
+      } catch (err) {
+        setStatus('err', "Couldn't send that. Check your connection and try again.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = btnLabel;
+      }
     });
 
-    function setStatus(f, kind, text) {
-      f.status.className = kind ? `${f.baseClass} ${kind}` : f.baseClass;
-      f.status.textContent = text;
-    }
-
-    function reset() {
-      forms.forEach((f) => {
-        f.form.hidden = false;
-        f.input.value = '';
-        setStatus(f, '', '');
-      });
-    }
-
-    function showDone(name) {
-      const first = name.split(/\s+/)[0];
-      forms.forEach((f) => {
-        f.form.hidden = true;
-        setStatus(f, 'ok', `You're on the list, ${first}. See you on the 26th!`);
-        const again = document.createElement('button');
-        again.type = 'button';
-        again.className = 'rsvp-again';
-        again.textContent = 'RSVP for another brother';
-        again.addEventListener('click', () => { reset(); f.input.focus(); });
-        f.status.append(document.createElement('br'), again);
-      });
-    }
-
-    const previous = store.get(RSVP_KEY);
-    if (previous) showDone(previous);
-
-    forms.forEach((f) => {
-      f.form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const name = f.input.value.replace(/\s+/g, ' ').trim();
-
-        if (name.length < 2) {
-          setStatus(f, 'err', 'Please type your name first.');
-          f.input.focus();
-          return;
-        }
-
-        if (!RSVP_ENDPOINT) {
-          setStatus(f, 'err', "RSVPs aren't connected yet. Let the host know!");
-          return;
-        }
-
-        f.btn.disabled = true;
-        f.btn.textContent = 'Sending…';
-        setStatus(f, '', '');
-
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 15000);
-
-        try {
-          // Google Apps Script doesn't send CORS headers, so this is a "fire and forget" POST.
-          await fetch(RSVP_ENDPOINT, {
-            method: 'POST',
-            mode: 'no-cors',
-            body: new URLSearchParams({ name }),
-            signal: controller.signal,
-          });
-          store.set(RSVP_KEY, name);
-          showDone(name);
-        } catch (err) {
-          setStatus(f, 'err', "Couldn't send that. Check your connection and try again.");
-        } finally {
-          clearTimeout(timeout);
-          f.btn.disabled = false;
-          f.btn.textContent = f.label;
-        }
-      });
-    });
+    ready = load();
   }
 
   /* ==========================================================
@@ -407,10 +434,9 @@
   function initSite() {
     if (siteReady) return;
     siteReady = true;
-    initReels();
+    initPhotos();
     buildLights();
-    initCountdown();
-    initRsvp();
+    initMemories();
     initLastUpdated();
     let resizeTimer;
     window.addEventListener('resize', () => {
