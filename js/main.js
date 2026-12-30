@@ -8,11 +8,6 @@
   // The Google Apps Script web app that reads and writes the party Sheet (see README.md).
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHa0SaYdR874182clxz4TVK1AaElnx6EPtn5oTQuQH7MK3ucUrlOPcnkazmGVVZK8Qyg/exec';
 
-  // New memories send a notification to this ntfy topic (https://ntfy.sh). Anyone who reads this
-  // file can see the topic, so if junk starts arriving, change it here and subscribe to the new one
-  // in the ntfy app. Set it to '' to turn notifications off.
-  const ALERT_TOPIC = 'axi-wall-397a9f418190';
-
   // SHA-256 of the passcode, so the passcode itself isn't sitting in the page source.
   // To change the passcode, run:  printf 'NEWCODE' | shasum -a 256
   const PASS_HASH = 'a486e5558353d0a590552ea5e0b0ccf4d2d9a1ea92d319b2ad5711e9ba10deb1';
@@ -237,27 +232,6 @@
     };
   }
 
-  // Tells the host's phone about a new memory. The memory is already saved by now, so if ntfy
-  // can't be reached the visitor isn't bothered with it.
-  const alerted = new Set();
-  function sendAlert({ id, name, memory }) {
-    if (!ALERT_TOPIC || window.location.hostname !== TRACK_HOST || alerted.has(id)) return;
-    alerted.add(id);
-    try {
-      fetch('https://ntfy.sh/', {
-        method: 'POST',
-        keepalive: true, // still goes out if they close the page right away
-        body: JSON.stringify({
-          topic: ALERT_TOPIC,
-          title: `New memory from ${name}`,
-          message: memory,
-          tags: ['christmas_tree'],
-          click: 'https://slycann.github.io/2026-alpha-xi-christmas/#memories',
-        }),
-      }).catch(() => {});
-    } catch (e) { /* never let an alert break the page */ }
-  }
-
   async function callScript(url, options) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
@@ -477,7 +451,6 @@
           }),
         });
         if (!result.ok) { setStatus('err', result.error || "That didn't go through. Please try again."); return; }
-        if (result.memory) sendAlert(result.memory);
         note.textContent = '';
         wall.prepend(card(result.memory || { name, memory, at: new Date().toISOString() }, true));
         textInput.value = '';

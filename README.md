@@ -21,6 +21,7 @@ The passcode is shared with guests directly; it isn't written anywhere in this r
 | `2026-invite/` | The archived invitation, with its own copy of its styles and script |
 | `images/` | Party photos, resized for the web |
 | `apps-script/Code.gs` | The Google Apps Script that reads and writes the party's Google Sheet |
+| `.github/workflows/memory-alerts.yml` | Sends an ntfy notification when a memory is added |
 
 After changing `css/style.css` or `js/main.js`, change the `?v=` on their links in `index.html`
 (and the style link in `next-party/index.html`) so returning visitors get the new version right away.
@@ -57,18 +58,18 @@ repeat taps, and stops accepting posts and edits for a while after about 30 in 1
 If the script that's deployed is older than the memory wall, the page says "The wall opens soon"
 and keeps the form closed. If it's older than editing, times and Edit buttons don't show.
 
-**New memories send a notification** to your phone through [ntfy](https://ntfy.sh). Once a memory is
-saved, the visitor's browser sends the name and the memory to the topic in `ALERT_TOPIC`, at the top
-of `js/main.js`; subscribe to that topic in the ntfy app. Edits don't send one, and neither do
-copies of the site running anywhere but the live address.
+**New memories send a notification** to your phone through [ntfy](https://ntfy.sh). A scheduled
+GitHub job (`.github/workflows/memory-alerts.yml`) is set to check the wall every 5 minutes, but
+GitHub skips most of those, so an alert can be hours late. The topic to subscribe to in the ntfy app is stored as the
+repository secret `NTFY_TOPIC`, never in the code, because anyone who knows it can read the
+notifications. To change it, run `gh secret set NTFY_TOPIC` or use **Settings → Secrets and
+variables → Actions**; to stop the notifications, delete it. To send a test, open
+**Actions → Memory alerts → Run workflow**. GitHub turns scheduled jobs off after 60 days without
+any change to the repository; turn it back on from that same page.
 
-The topic is public because the page has to know it, so anyone who finds it could read the alerts or
-send junk ones. If that happens, change `ALERT_TOPIC` and subscribe to the new one; set it to `''` to
-stop the notifications. If a visitor's browser blocks ntfy, the memory is still saved but no
-notification arrives, so the wall is the complete record.
-
-Other ways were tried first: Google blocked the script from reaching outside services, and a
-scheduled GitHub job that should have run every 5 minutes hadn't started once after two hours.
+The Google script doesn't send these itself because Google blocked it from getting permission to
+reach outside services. The page can't send them either: ntfy refuses messages that come from this
+site's address.
 
 For a new party year, change `PARTY_YEAR` in `Code.gs` and redeploy. The wall starts fresh and
 the old memories stay in the Sheet.
