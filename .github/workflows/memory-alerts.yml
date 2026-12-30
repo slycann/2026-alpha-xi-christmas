@@ -10,7 +10,12 @@ name: Memory alerts
 on:
   schedule:
     - cron: '3-58/5 * * * *' # every 5 minutes; GitHub skips many of these
-  workflow_dispatch: # "Run workflow" also sends a test notification
+  workflow_dispatch: # started by an outside timer, or by hand with "Run workflow"
+    inputs:
+      test:
+        description: Also send a test notification
+        type: boolean
+        default: false # the timer must never set this
 
 permissions:
   actions: read # to look up when this last ran
@@ -26,6 +31,7 @@ jobs:
       - name: Send new memories to ntfy
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SEND_TEST: ${{ inputs.test }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MEMORIES_URL: https://script.google.com/macros/s/AKfycbwHa0SaYdR874182clxz4TVK1AaElnx6EPtn5oTQuQH7MK3ucUrlOPcnkazmGVVZK8Qyg/exec?action=memories
@@ -41,7 +47,7 @@ jobs:
                 -H 'Content-Type: application/json' --data-binary @- https://ntfy.sh/
           }
 
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+          if [ "$SEND_TEST" = true ]; then
             send 'Party alerts are on' "You'll get one of these when someone adds a memory."
             echo 'Sent a test notification.'
           fi

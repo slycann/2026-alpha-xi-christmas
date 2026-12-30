@@ -64,7 +64,7 @@ GitHub skips most of those, so an alert can be hours late. The topic to subscrib
 repository secret `NTFY_TOPIC`, never in the code, because anyone who knows it can read the
 notifications. To change it, run `gh secret set NTFY_TOPIC` or use **Settings → Secrets and
 variables → Actions**; to stop the notifications, delete it. To send a test, open
-**Actions → Memory alerts → Run workflow**. GitHub turns scheduled jobs off after 60 days without
+**Actions → Memory alerts → Run workflow** and tick **Also send a test notification**. GitHub turns scheduled jobs off after 60 days without
 any change to the repository; turn it back on from that same page.
 
 The Google script doesn't send these itself because Google blocked it from getting permission to
